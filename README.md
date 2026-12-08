@@ -1,5 +1,7 @@
 # 食品安全事件多维可视化分析 · 文本分析与指标建模模块
 
+**远程仓库：https://github.com/233-creat/food-safety-opinion-analysis** （`main` 分支，公开）
+
 本仓库存放《网络舆情分析与引导》高阶实验报告中「文本分析与指标建模模块（组员 B / 刘淑源）」的全部核心代码与可复现产物。对应报告：`3120240906145-刘淑源-高阶实验.docx`。
 
 ## 运行环境
@@ -80,4 +82,4 @@ python .\analysis2\scripts\build_lda.py
 - `response_precedes_peak`：官方通报早于或等于峰值，导致 `volume_decay_from_response = null`。
 - 高位期四例均为 0 条，五阶段实际退化为四段，迁移矩阵保留结构性空行并标记 `insufficient_sample`。
 - gensim c_v 在部分环境不可用时，整批降级为 sklearn perplexity，保证 `metric_type` 一致。
-- 本仓库为本地复现仓库；远程托管地址（GitHub / Gitee）待推送后补充。
+- 本仓库已推送至 GitHub 公开仓库 `233-creat/food-safety-opinion-analysis`，可直接克隆后按上述命令复现。
