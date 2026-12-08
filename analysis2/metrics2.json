@@ -1,0 +1,438 @@
+{
+  "meta": {
+    "generated_at": "2026-11-25 09:37:43",
+    "topics": [
+      "T02_泡药杨梅",
+      "T04_敌敌畏消杀",
+      "T05_甲醛白菜",
+      "T03_硫磺桂花"
+    ],
+    "window_policy": "事件首发日 -7 天 ~ 官方通报日 +30 天",
+    "stage_rule": "t0 = 峰值20%处；回应初期 = 通报后72小时",
+    "meta_source": "builtin_constant",
+    "metric_notes": {
+      "peak_hour": "峰值时刻=argmax(v)；offset_hours=峰值索引-t0；value=峰值小时条数",
+      "growth_rate": "value=peak_v/max(1, 峰值索引-t0)，单位 条/小时",
+      "half_life_hours_hourly": "小时级，稀疏数据下区分度低，仅供参考；从峰值降到 peak_v*0.5 的小时数；窗内未降到50%时对峰值后24小时 ln(v) 线性拟合，half=ln2/(-slope)，extrapolated=true；slope>=0 或样本<3 点则 value=null",
+      "half_life_days": "日级主指标；按 publish_time 日期聚合日发帖量，峰值日之后日发帖量首次 <= 峰值日×0.5 的天数（整数天）",
+      "tail_days_10pct": "日级长尾；峰值日之后最后一个有发文且日发帖量 < 峰值日×10% 的日期距峰值日的天数（整数天；零发文日不计入）",
+      "second_peak_daily": "日级次峰；峰值日之后间隔>=3天、日量>=0.5×峰值日、且高于相邻日的局部极大值取最大者；exists/date/value",
+      "second_peak_hourly": "小时级判定，易受单小时波动影响；峰值之后局部极大值且>=0.5*peak_v，取其中最大者为第二峰；exists/hour_iso/value",
+      "volume_decay_from_peak": "pre_mean=峰值前24小时平均每小时条数；post_mean=峰值后72小时平均每小时条数；value=(pre_mean-post_mean)/pre_mean",
+      "volume_decay_from_response": "pre_mean=真实通报时刻前24小时平均每小时条数；post_mean=通报后72小时平均每小时条数；value=(pre_mean-post_mean)/pre_mean；两级 reason 判定：peak_ts>response_ts 则 value=null 且 reason=response_precedes_peak；否则 pre_mean<0.5 则 value=null 且 reason=pre_response_sparse；否则 reason=null",
+      "response_lift_abs": "绝对增量；pre_mean_24h=通报前24小时平均每小时条数；post_mean_24h=通报后24小时平均每小时条数；value=post_mean_24h-pre_mean_24h，单位 条/小时；interpretation=正值表示通报后声量上升，即通报助推而非降温；pre_mean 为 0 时 value=post_mean_24h，不置 null",
+      "response_ratio": "response_lag_days=通报日-曝光日(真实日期,天)；response_to_peak_hours=通报时刻-峰值时刻(小时,负值为早于峰值)；response_before_peak=通报时刻早于峰值时刻",
+      "degenerate": "peak_too_flat(峰值<30) / half_life_undefined / small_sample(帖文<300) / no_response_node / response_before_peak / response_precedes_peak / pre_response_sparse"
+    },
+    "decisions": {
+      "decision_1": "t=0 不挪，归一化与 stages 共用 t0 时间原点；验收第2条改为自洽性检查",
+      "decision_2": "d_i 后移照算；新增 response_ratio 三字段与 response_before_peak 退化标记",
+      "patch": "日级主指标 half_life_days / tail_days_10pct / second_peak_daily；volume_decay 拆为 from_peak / from_response（后者 reason 两级判定）；新增 response_lift_abs；归一化网格 -24~+200（225点）并补峰值大圆点"
+    }
+  },
+  "topics": {
+    "T02_泡药杨梅": {
+      "topic_name": "泡药杨梅",
+      "event_date": "2026-05-15",
+      "official_response_date": "2026-05-20",
+      "response_lag_days": 5,
+      "n_posts": 273,
+      "n_hours": 912,
+      "metrics": {
+        "peak_hour": {
+          "iso": "2026-05-21 19:00",
+          "offset_hours": 21,
+          "value": 32
+        },
+        "growth_rate": {
+          "value": 1.5238,
+          "unit": "条/小时"
+        },
+        "half_life_hours_hourly": {
+          "value": 1,
+          "from": "peak",
+          "extrapolated": false
+        },
+        "half_life_days": 1,
+        "tail_days_10pct": 29,
+        "second_peak_daily": {
+          "exists": true,
+          "date": "2026-05-28",
+          "value": 42
+        },
+        "volume_decay_from_peak": {
+          "value": 0.5926,
+          "pre_mean": 1.125,
+          "post_mean": 0.4583
+        },
+        "volume_decay_from_response": {
+          "value": null,
+          "pre_mean": 0.4167,
+          "post_mean": 1.0833,
+          "reason": "response_precedes_peak"
+        },
+        "response_lift_abs": {
+          "value": 0.125,
+          "pre_mean_24h": 0.4167,
+          "post_mean_24h": 0.5417,
+          "unit": "条/小时",
+          "interpretation": "正值表示通报后声量上升，即通报助推而非降温"
+        },
+        "second_peak_hourly": {
+          "exists": false,
+          "hour_iso": null,
+          "value": null
+        },
+        "response_ratio": {
+          "response_lag_days": 5,
+          "response_to_peak_hours": -43,
+          "response_before_peak": true
+        }
+      },
+      "stages": [
+        {
+          "phase": "潜伏期",
+          "start": "2026-05-14 00:00",
+          "end": "2026-05-20 21:00",
+          "hours": 166,
+          "count": 16
+        },
+        {
+          "phase": "爆发期",
+          "start": "2026-05-20 22:00",
+          "end": "2026-05-21 19:00",
+          "hours": 22,
+          "count": 57
+        },
+        {
+          "phase": "高位期",
+          "start": "2026-05-21 20:00",
+          "end": "2026-06-20 23:00",
+          "hours": 0,
+          "count": 0
+        },
+        {
+          "phase": "回应初期",
+          "start": "2026-05-21 20:00",
+          "end": "2026-05-24 19:00",
+          "hours": 72,
+          "count": 33
+        },
+        {
+          "phase": "衰退期",
+          "start": "2026-05-24 20:00",
+          "end": "2026-06-20 23:00",
+          "hours": 652,
+          "count": 167
+        }
+      ],
+      "degenerate": [
+        "small_sample",
+        "response_before_peak",
+        "response_precedes_peak"
+      ]
+    },
+    "T04_敌敌畏消杀": {
+      "topic_name": "敌敌畏消杀",
+      "event_date": "2026-08-24",
+      "official_response_date": "2026-08-30",
+      "response_lag_days": 6,
+      "n_posts": 516,
+      "n_hours": 912,
+      "metrics": {
+        "peak_hour": {
+          "iso": "2026-08-30 18:00",
+          "offset_hours": 148,
+          "value": 38
+        },
+        "growth_rate": {
+          "value": 0.2568,
+          "unit": "条/小时"
+        },
+        "half_life_hours_hourly": {
+          "value": 1,
+          "from": "peak",
+          "extrapolated": false
+        },
+        "half_life_days": 1,
+        "tail_days_10pct": 22,
+        "second_peak_daily": {
+          "exists": false,
+          "date": null,
+          "value": null
+        },
+        "volume_decay_from_peak": {
+          "value": 0.1282,
+          "pre_mean": 1.0833,
+          "post_mean": 0.9444
+        },
+        "volume_decay_from_response": {
+          "value": null,
+          "pre_mean": 0.125,
+          "post_mean": 1.7083,
+          "reason": "response_precedes_peak"
+        },
+        "response_lift_abs": {
+          "value": 3.5833,
+          "pre_mean_24h": 0.125,
+          "post_mean_24h": 3.7083,
+          "unit": "条/小时",
+          "interpretation": "正值表示通报后声量上升，即通报助推而非降温"
+        },
+        "second_peak_hourly": {
+          "exists": false,
+          "hour_iso": null,
+          "value": null
+        },
+        "response_ratio": {
+          "response_lag_days": 6,
+          "response_to_peak_hours": -18,
+          "response_before_peak": true
+        }
+      },
+      "stages": [
+        {
+          "phase": "潜伏期",
+          "start": "2026-08-17 00:00",
+          "end": "2026-08-24 13:00",
+          "hours": 182,
+          "count": 12
+        },
+        {
+          "phase": "爆发期",
+          "start": "2026-08-24 14:00",
+          "end": "2026-08-30 18:00",
+          "hours": 149,
+          "count": 373
+        },
+        {
+          "phase": "高位期",
+          "start": "2026-08-30 19:00",
+          "end": "2026-09-23 23:00",
+          "hours": 0,
+          "count": 0
+        },
+        {
+          "phase": "回应初期",
+          "start": "2026-08-30 19:00",
+          "end": "2026-09-02 18:00",
+          "hours": 72,
+          "count": 68
+        },
+        {
+          "phase": "衰退期",
+          "start": "2026-09-02 19:00",
+          "end": "2026-09-23 23:00",
+          "hours": 509,
+          "count": 63
+        }
+      ],
+      "degenerate": [
+        "response_before_peak",
+        "response_precedes_peak"
+      ]
+    },
+    "T05_甲醛白菜": {
+      "topic_name": "甲醛白菜",
+      "event_date": "2026-08-22",
+      "official_response_date": "2026-08-22",
+      "response_lag_days": 0,
+      "n_posts": 224,
+      "n_hours": 912,
+      "metrics": {
+        "peak_hour": {
+          "iso": "2026-08-29 16:00",
+          "offset_hours": 172,
+          "value": 8
+        },
+        "growth_rate": {
+          "value": 0.0465,
+          "unit": "条/小时"
+        },
+        "half_life_hours_hourly": {
+          "value": 1,
+          "from": "peak",
+          "extrapolated": false
+        },
+        "half_life_days": 1,
+        "tail_days_10pct": 16,
+        "second_peak_daily": {
+          "exists": true,
+          "date": "2026-09-19",
+          "value": 13
+        },
+        "volume_decay_from_peak": {
+          "value": 0.2667,
+          "pre_mean": 0.625,
+          "post_mean": 0.4583
+        },
+        "volume_decay_from_response": {
+          "value": null,
+          "pre_mean": 0.0,
+          "post_mean": 1.1111,
+          "reason": "response_precedes_peak"
+        },
+        "response_lift_abs": {
+          "value": 0.9583,
+          "pre_mean_24h": 0.0,
+          "post_mean_24h": 0.9583,
+          "unit": "条/小时",
+          "interpretation": "正值表示通报后声量上升，即通报助推而非降温"
+        },
+        "second_peak_hourly": {
+          "exists": false,
+          "hour_iso": null,
+          "value": null
+        },
+        "response_ratio": {
+          "response_lag_days": 0,
+          "response_to_peak_hours": -184,
+          "response_before_peak": true
+        }
+      },
+      "stages": [
+        {
+          "phase": "潜伏期",
+          "start": "2026-08-17 00:00",
+          "end": "2026-08-22 11:00",
+          "hours": 132,
+          "count": 0
+        },
+        {
+          "phase": "爆发期",
+          "start": "2026-08-22 12:00",
+          "end": "2026-08-29 16:00",
+          "hours": 173,
+          "count": 138
+        },
+        {
+          "phase": "高位期",
+          "start": "2026-08-29 17:00",
+          "end": "2026-09-23 23:00",
+          "hours": 0,
+          "count": 0
+        },
+        {
+          "phase": "回应初期",
+          "start": "2026-08-29 17:00",
+          "end": "2026-09-01 16:00",
+          "hours": 72,
+          "count": 33
+        },
+        {
+          "phase": "衰退期",
+          "start": "2026-09-01 17:00",
+          "end": "2026-09-23 23:00",
+          "hours": 535,
+          "count": 53
+        }
+      ],
+      "degenerate": [
+        "peak_too_flat",
+        "small_sample",
+        "response_before_peak",
+        "response_precedes_peak"
+      ]
+    },
+    "T03_硫磺桂花": {
+      "topic_name": "硫磺桂花",
+      "event_date": "2026-10-16",
+      "official_response_date": "2026-10-16",
+      "response_lag_days": 0,
+      "n_posts": 364,
+      "n_hours": 912,
+      "metrics": {
+        "peak_hour": {
+          "iso": "2026-10-16 13:00",
+          "offset_hours": 2,
+          "value": 42
+        },
+        "growth_rate": {
+          "value": 21.0,
+          "unit": "条/小时"
+        },
+        "half_life_hours_hourly": {
+          "value": 2,
+          "from": "peak",
+          "extrapolated": false
+        },
+        "half_life_days": 1,
+        "tail_days_10pct": 26,
+        "second_peak_daily": {
+          "exists": false,
+          "date": null,
+          "value": null
+        },
+        "volume_decay_from_peak": {
+          "value": 0.1245,
+          "pre_mean": 3.4583,
+          "post_mean": 3.0278
+        },
+        "volume_decay_from_response": {
+          "value": null,
+          "pre_mean": 0.0,
+          "post_mean": 4.75,
+          "reason": "response_precedes_peak"
+        },
+        "response_lift_abs": {
+          "value": 10.125,
+          "pre_mean_24h": 0.0,
+          "post_mean_24h": 10.125,
+          "unit": "条/小时",
+          "interpretation": "正值表示通报后声量上升，即通报助推而非降温"
+        },
+        "second_peak_hourly": {
+          "exists": true,
+          "hour_iso": "2026-10-16 17:00",
+          "value": 22
+        },
+        "response_ratio": {
+          "response_lag_days": 0,
+          "response_to_peak_hours": -13,
+          "response_before_peak": true
+        }
+      },
+      "stages": [
+        {
+          "phase": "潜伏期",
+          "start": "2026-10-09 00:00",
+          "end": "2026-10-16 10:00",
+          "hours": 179,
+          "count": 9
+        },
+        {
+          "phase": "爆发期",
+          "start": "2026-10-16 11:00",
+          "end": "2026-10-16 13:00",
+          "hours": 3,
+          "count": 116
+        },
+        {
+          "phase": "高位期",
+          "start": "2026-10-16 14:00",
+          "end": "2026-11-15 23:00",
+          "hours": 0,
+          "count": 0
+        },
+        {
+          "phase": "回应初期",
+          "start": "2026-10-16 14:00",
+          "end": "2026-10-19 13:00",
+          "hours": 72,
+          "count": 218
+        },
+        {
+          "phase": "衰退期",
+          "start": "2026-10-19 14:00",
+          "end": "2026-11-15 23:00",
+          "hours": 658,
+          "count": 21
+        }
+      ],
+      "degenerate": [
+        "response_before_peak",
+        "response_precedes_peak"
+      ]
+    }
+  }
+}
